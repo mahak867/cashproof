@@ -1,0 +1,23 @@
+{
+  "clean_statements_checked": 1000,
+  "false_alarms": 0,
+  "false_alarm_rate": 0.0,
+  "tampered": 50,
+  "detected": 50,
+  "detection_rate": 1.0,
+  "by_kind": {
+    "edit_amount": {
+      "n": 17,
+      "detected": 17
+    },
+    "delete_row": {
+      "n": 17,
+      "detected": 17
+    },
+    "edit_balance": {
+      "n": 16,
+      "detected": 16
+    }
+  },
+  "note": "closing balance from the statement header is used; the deleted row is never the last row"
+}

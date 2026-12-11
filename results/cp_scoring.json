@@ -1,0 +1,126 @@
+{
+  "n": 1000,
+  "default_rate": 0.176,
+  "folds": "5-fold stratified x 3 seeds",
+  "models": {
+    "scorecard": {
+      "roc_auc": {
+        "mean": 0.8465,
+        "std": 0.0406
+      },
+      "pr_auc": {
+        "mean": 0.6557,
+        "std": 0.0739
+      },
+      "brier": {
+        "mean": 0.0964,
+        "std": 0.0095
+      },
+      "ks": {
+        "mean": 0.5979,
+        "std": 0.0729
+      }
+    },
+    "logistic": {
+      "roc_auc": {
+        "mean": 0.8647,
+        "std": 0.0293
+      },
+      "pr_auc": {
+        "mean": 0.7046,
+        "std": 0.0611
+      },
+      "brier": {
+        "mean": 0.0879,
+        "std": 0.0101
+      },
+      "ks": {
+        "mean": 0.6347,
+        "std": 0.0483
+      }
+    },
+    "gbm": {
+      "roc_auc": {
+        "mean": 0.8678,
+        "std": 0.0287
+      },
+      "pr_auc": {
+        "mean": 0.6938,
+        "std": 0.0598
+      },
+      "brier": {
+        "mean": 0.0891,
+        "std": 0.0099
+      },
+      "ks": {
+        "mean": 0.621,
+        "std": 0.0473
+      }
+    }
+  },
+  "cutoff_table_gbm": [
+    {
+      "cutoff": 0.1,
+      "approval_rate": 0.653,
+      "bad_rate_approved": 0.0521,
+      "bad_rate_rejected": 0.4092
+    },
+    {
+      "cutoff": 0.15,
+      "approval_rate": 0.737,
+      "bad_rate_approved": 0.0665,
+      "bad_rate_rejected": 0.4829
+    },
+    {
+      "cutoff": 0.25,
+      "approval_rate": 0.816,
+      "bad_rate_approved": 0.0784,
+      "bad_rate_rejected": 0.6087
+    },
+    {
+      "cutoff": 0.35,
+      "approval_rate": 0.85,
+      "bad_rate_approved": 0.0824,
+      "bad_rate_rejected": 0.7067
+    },
+    {
+      "cutoff": 0.5,
+      "approval_rate": 0.876,
+      "bad_rate_approved": 0.0902,
+      "bad_rate_rejected": 0.7823
+    }
+  ],
+  "cutoff_table_scorecard_equal_approval": [
+    {
+      "approval_rate": 0.674,
+      "bad_rate_approved": 0.0593
+    },
+    {
+      "approval_rate": 0.747,
+      "bad_rate_approved": 0.0696
+    },
+    {
+      "approval_rate": 0.817,
+      "bad_rate_approved": 0.082
+    },
+    {
+      "approval_rate": 0.853,
+      "bad_rate_approved": 0.0926
+    },
+    {
+      "approval_rate": 0.89,
+      "bad_rate_approved": 0.1
+    }
+  ],
+  "model_file": {
+    "path": "models/pd_model.joblib",
+    "kb": 52.0
+  },
+  "gbm_beats_scorecard_auc": true,
+  "paired_gap": {
+    "mean": 0.0213,
+    "std": 0.0284,
+    "folds_won": 12,
+    "folds": 15
+  }
+}

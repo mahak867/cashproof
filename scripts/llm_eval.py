@@ -1,85 +1,85 @@
-"""Measure the unsupported-claim rate of a local open-weights LLM drafter, before and after
-the deterministic checker. Usage: python scripts/llm_eval.py [n_alerts] [model_id]"""
-import json, os, random, sys, time
+"""Optional: measure what an LLM adds on top of the deterministic pipeline.
+  python scripts/llm_eval.py [n_businesses] [--backend local|groq] [--model ID]
+1. Categoriser: accuracy on the ambiguous narrations, rules only vs rules + LLM (redacted narrations, validated labels).
+2. Memo drafter: share of the model's claims that the checker verifies, and what it rejects.
+Needs requirements-llm.txt for the local backend, or GROQ_API_KEY for groq. Writes results/cp_llm_eval.json.
+`--dry-run` uses a trivial stand-in model to test the plumbing and writes nothing."""
+import argparse
+import json
+import os
+import sys
+import time
 from collections import Counter
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
 os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
-import numpy as np
-from sklearn.model_selection import train_test_split
+import pandas as pd
 
-from traceproof.synth import Gen
-from traceproof.features import account_features, OWN
-from traceproof import detect, explain, report
-from traceproof.llm_draft import LLMDrafter, safe_check, unsupported_mentions
+from cashproof.agents import _llm_context, run_pipeline
+from cashproof.categorise import categorise
+from cashproof.llm import LLM, GroqLLM, LocalLLM
+from cashproof.memo import Ctx, check_memo
+from cashproof.synth import generate
 
-N = int(sys.argv[1]) if len(sys.argv) > 1 else 20
-MODEL = sys.argv[2] if len(sys.argv) > 2 else "Qwen/Qwen2.5-0.5B-Instruct"
-SEED = 1
-SUFFIX = sys.argv[3] if len(sys.argv) > 3 else ""
-OUT = Path("results"); OUT.mkdir(exist_ok=True)
-random.seed(SEED); np.random.seed(SEED)
 
-tx, labels, cases = Gen(seed=SEED, hard=True).build()
-F = account_features(tx, labels.account)
-y = labels.set_index("account").loc[F.index, "mule"]
-NB = [c for c in F.columns if c.startswith("nb_")]
-tr, te = train_test_split(F.index, test_size=0.4, stratify=y, random_state=SEED)
-m_all = detect.train(F.loc[tr], y[tr], OWN + NB, SEED)
-s_all = m_all.predict_proba(F.loc[te, OWN + NB])[:, 1]
-alerts = [te[i] for i in np.argsort(-s_all)[:N]]
-L = tx.set_index("txn_id")
+class Stub(LLM):
+    """Plumbing test only: calls everything 'sales_upi' / 'supplier_payment'; drafts no claims."""
+    name = "stub"
 
-drafter = LLMDrafter(MODEL, seed=SEED)
-tot = Counter(); reasons = Counter(); kinds = Counter(); kinds_ok = Counter()
-narr_m = narr_bad = vtext_m = vtext_bad = 0
-examples, times = [], []
-t_start = time.time()
-for n, acc in enumerate(alerts):
-    sub = explain.flow_subgraph(tx, acc)
-    tags = explain.tag_typologies(sub, acc)
-    cf = explain.counterfactual(m_all, OWN + NB, tx, acc)
-    pack = report.evidence_pack(sub, acc, tags, cf, cf["base"], explain.forward_exits(sub, acc))
-    t0 = time.time(); d = drafter.draft(pack, L); times.append(time.time() - t0)
-    verdicts = []
-    tot["malformed"] += d["malformed"]
-    for c in d["claims"]:
-        ok, why = safe_check(c, L, pack, report.check_claim)
-        k = str(c["asserts"].get("kind")); kinds[k] += 1; kinds_ok[k] += ok
-        tot["parsed"] += 1; tot["verified"] += ok
-        if not ok:
-            reasons[why.split(" TXN")[0].split(" ACC")[0]] += 1
-        else:  # a verified claim's free text can still state numbers the asserts do not
-            m, bad = unsupported_mentions(c.get("text", ""), pack, d["rows"]); vtext_m += m; vtext_bad += len(bad)
-        verdicts.append(dict(claim=c, verdict=why))
-    m, bad = unsupported_mentions(d["narrative"], pack, d["rows"]); narr_m += m; narr_bad += len(bad)
-    if n < 6:
-        examples.append(dict(account=acc, typologies=tags, raw_output=d["raw"], claims=verdicts,
-                             narrative=d["narrative"], narrative_unsupported=bad))
-    print(f"[{n+1}/{N}] {acc} {time.time()-t0:.0f}s parsed={len(d['claims'])} malformed={d['malformed']} "
-          f"ok={sum(v['verdict']=='verified' for v in verdicts)} narr_bad={bad}", flush=True)
+    def chat_json(self, system, user, max_tokens=800, raw=False):
+        return "[]" if raw else None
 
-gen = tot["parsed"] + tot["malformed"]
-pct = lambda a, b: round(100 * a / b, 1) if b else None
-res = {
-    "model": MODEL, "device": "cpu", "decoding": "greedy", "seed": SEED, "mode": "hard", "alerts": N,
-    "structured_claims": {
-        "generated_incl_malformed": gen, "malformed_json": tot["malformed"], "parsed": tot["parsed"],
-        "verified": tot["verified"], "pct_verified_of_generated": pct(tot["verified"], gen),
-        "unsupported_rate_before_checker_pct": pct(gen - tot["verified"], gen),
-        "unsupported_rate_after_checker_pct": 0.0 if tot["verified"] else None,
-        "rejection_reasons": dict(reasons.most_common()),
-        "by_kind": {k: f"{kinds_ok[k]}/{v}" for k, v in kinds.most_common()},
-        "verified_claim_text_mentions": vtext_m, "verified_claim_text_unsupported_mentions": vtext_bad,
-        "verified_claim_text_unsupported_pct": pct(vtext_bad, vtext_m)},
-    "free_text_narrative": {
-        "id_amount_date_mentions": narr_m, "unsupported_mentions": narr_bad,
-        "unsupported_rate_pct": pct(narr_bad, narr_m),
-        "note": "raw narrative is not checkable by the checker; after-checker the report keeps only verified claims, "
-                "whose free text is scored above (verified_claim_text_*)"},
-    "seconds_per_alert_median": round(float(np.median(times)), 1),
-    "runtime_s": round(time.time() - t_start, 1)}
-(OUT / f"llm_eval{SUFFIX}.json").write_text(json.dumps(res, indent=2))
-(OUT / f"llm_examples{SUFFIX}.json").write_text(json.dumps(examples, indent=2, default=str))
-print(json.dumps(res, indent=2))
+    def classify_batch(self, narrations, allowed):
+        return ["sales_upi" if "sales_upi" in allowed else "supplier_payment"] * len(narrations)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("n", nargs="?", type=int, default=12)
+    ap.add_argument("--backend", default=os.environ.get("CASHPROOF_LLM", "local"))
+    ap.add_argument("--model", default=None)
+    ap.add_argument("--dry-run", action="store_true")
+    a = ap.parse_args()
+    if a.dry_run:
+        llm = Stub()
+    elif a.backend == "groq":
+        llm = GroqLLM(os.environ["GROQ_API_KEY"], a.model)
+    else:
+        llm = LocalLLM(a.model)
+    tx, biz = generate(max(a.n * 3, 30), seed=5)
+    pick = biz.groupby("profile").head(max(1, a.n // 7 + 1)).head(a.n)
+    rows, t0 = [], time.time()
+    for _, b in pick.iterrows():
+        g = tx[tx.business_id == b.business_id].reset_index(drop=True)
+        amb = g.is_ambiguous.values
+        base = categorise(g, b["name"]); full = categorise(g, b["name"], llm)
+        rows.append(dict(n=int(amb.sum()), rules=int((base.category.values == g.true_category.values)[amb].sum()),
+                         llm=int((full.category.values == g.true_category.values)[amb].sum()),
+                         clear_rules=int((base.category.values == g.true_category.values)[~amb].sum()),
+                         clear_llm=int((full.category.values == g.true_category.values)[~amb].sum()), clear_n=int((~amb).sum())))
+    r = pd.DataFrame(rows).sum()
+    cat = dict(model=llm.name, businesses=len(pick), ambiguous_rows=int(r.n), accuracy_ambiguous_rules_only=round(r.rules / r.n, 4),
+               accuracy_ambiguous_rules_plus_llm=round(r.llm / r.n, 4), accuracy_clear_rows_rules_only=round(r.clear_rules / r.clear_n, 4),
+               accuracy_clear_rows_rules_plus_llm=round(r.clear_llm / r.clear_n, 4), seconds=round(time.time() - t0, 1))
+    memo_rows, reasons, tot, ok = [], Counter(), 0, 0
+    for _, b in pick.head(min(a.n, 8)).iterrows():
+        g = tx[tx.business_id == b.business_id].drop(columns=["business_id"])
+        case = run_pipeline(g, b["name"], b.requested_amount, b.opening_balance)  # rules-only case supplies the facts
+        claims, bad, _ = llm.draft_memo_claims(_llm_context(case, Ctx(case)))
+        res, summ = check_memo(claims, case)
+        tot += summ["total"] + bad; ok += summ["verified"]
+        reasons.update(c["verdict"]["reason"].split(" (")[0] for c in res if not c["verdict"]["ok"])
+        memo_rows.append(dict(drafted=len(claims), malformed=bad, verified=summ["verified"]))
+    memo = dict(model=llm.name, cases=len(memo_rows), claims_attempted=tot, verified=ok, verified_rate=round(ok / tot, 4) if tot else None,
+                rejection_reasons=dict(reasons.most_common(8)))
+    out = dict(categoriser=cat, memo=memo)
+    print(json.dumps(out, indent=2))
+    if not a.dry_run:
+        (ROOT / "results").mkdir(exist_ok=True)
+        (ROOT / "results" / "cp_llm_eval.json").write_text(json.dumps(out, indent=2))
+
+
+if __name__ == "__main__":
+    main()

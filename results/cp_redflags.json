@@ -1,0 +1,42 @@
+{
+  "recall_by_profile": {
+    "circular_trader": {
+      "n": 110,
+      "circular_flow": 1.0,
+      "any_target": 1.0
+    },
+    "window_dresser": {
+      "n": 92,
+      "window_dressing": 1.0,
+      "any_target": 1.0
+    },
+    "cash_heavy": {
+      "n": 72,
+      "cash_structuring": 0.972,
+      "any_target": 0.972
+    },
+    "over_leveraged": {
+      "n": 48,
+      "high_leverage": 1.0,
+      "any_target": 1.0
+    },
+    "stressed": {
+      "n": 163,
+      "declining_inflows": 0.344,
+      "cheque_bounces": 0.816,
+      "emi_bounces": 0.939,
+      "low_balance": 0.613,
+      "any_target": 1.0
+    }
+  },
+  "false_positive_rate_healthy_and_seasonal": {
+    "cheque_bounces": 0.0699,
+    "emi_bounces": 0.0485
+  },
+  "any_high_flag_rate_healthy_and_seasonal": 0.0,
+  "cross_business_cycles": {
+    "cycles": 44,
+    "circular_traders_in_a_cycle": 1.0,
+    "non_circular_businesses_in_a_cycle": 0
+  }
+}

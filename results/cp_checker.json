@@ -1,0 +1,80 @@
+{
+  "businesses": 40,
+  "clean_claims": 1126,
+  "false_rejections": 0,
+  "false_rejection_rate": 0.0,
+  "injected_errors": 2388,
+  "caught": 2388,
+  "catch_rate": 1.0,
+  "by_perturbation": {
+    "after_x1.1": {
+      "n": 12,
+      "caught": 12
+    },
+    "amount_x1.1": {
+      "n": 80,
+      "caught": 80
+    },
+    "before_x1.1": {
+      "n": 12,
+      "caught": 12
+    },
+    "category": {
+      "n": 70,
+      "caught": 70
+    },
+    "count+1": {
+      "n": 190,
+      "caught": 190
+    },
+    "date": {
+      "n": 80,
+      "caught": 80
+    },
+    "decision": {
+      "n": 40,
+      "caught": 40
+    },
+    "drop_evidence": {
+      "n": 190,
+      "caught": 190
+    },
+    "fake_id": {
+      "n": 356,
+      "caught": 356
+    },
+    "foreign_evidence": {
+      "n": 44,
+      "caught": 44
+    },
+    "invented_flag": {
+      "n": 44,
+      "caught": 44
+    },
+    "month": {
+      "n": 120,
+      "caught": 120
+    },
+    "rule": {
+      "n": 40,
+      "caught": 40
+    },
+    "side": {
+      "n": 80,
+      "caught": 80
+    },
+    "total_x1.1": {
+      "n": 190,
+      "caught": 190
+    },
+    "value_x1.1": {
+      "n": 760,
+      "caught": 760
+    },
+    "wrong_id": {
+      "n": 80,
+      "caught": 80
+    }
+  },
+  "false_rejection_examples": []
+}

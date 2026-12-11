@@ -1,0 +1,4 @@
+# Optional: only needed for CASHPROOF_LLM=local (open-weights model on CPU)
+torch
+transformers
+accelerate

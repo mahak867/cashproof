@@ -8,3 +8,6 @@ fastapi
 uvicorn
 httpx
 threadpoolctl
+pdfplumber
+fpdf2
+joblib

@@ -1,0 +1,16 @@
+{
+  "n_pdfs": 20,
+  "rows": 7810,
+  "field_accuracy": 1.0,
+  "per_field_accuracy": {
+    "date": 1.0,
+    "debit": 1.0,
+    "credit": 1.0,
+    "balance": 1.0,
+    "narration": 1.0
+  },
+  "row_count_mismatches": 0,
+  "opening_balance_correct": 20,
+  "median_parse_ms": 1103.3,
+  "pages_median": 11.0
+}

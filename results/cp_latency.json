@@ -1,0 +1,6 @@
+{
+  "pipeline_median_ms": 163.6,
+  "pipeline_p90_ms": 174.2,
+  "n": 40,
+  "note": "DataFrame in, rules-only, includes claim checking; PDF parsing is reported in cp_parser.json"
+}

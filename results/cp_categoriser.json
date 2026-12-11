@@ -1,0 +1,33 @@
+{
+  "rows": 388592,
+  "rules_only": {
+    "overall": 0.9314,
+    "clear_narrations": 0.9981,
+    "ambiguous_subset": 0.0
+  },
+  "ambiguous_rows": 25980,
+  "share_default_source": 0.0669,
+  "errors_on_clear_rows": [
+    [
+      "related_party_in",
+      "sales_neft_rtgs",
+      "339"
+    ],
+    [
+      "related_party_out",
+      "supplier_payment",
+      "339"
+    ],
+    [
+      "sales_neft_rtgs",
+      "related_party_in",
+      "8"
+    ],
+    [
+      "supplier_payment",
+      "related_party_out",
+      "8"
+    ]
+  ],
+  "rules_plus_llm": "run scripts/llm_eval.py"
+}
