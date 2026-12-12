@@ -1,13 +1,17 @@
-numpy
-pandas
-scikit-learn
-networkx
-matplotlib
-pytest
-fastapi
-uvicorn
-httpx
-threadpoolctl
-pdfplumber
-fpdf2
-joblib
+# Pinned to the versions CI last installed (Dec 11, 2026) so a new release
+# can't break the test run unannounced. Bump deliberately.
+numpy==2.5.5
+pandas==3.1.2
+scikit-learn==1.10.0
+networkx==3.7
+matplotlib==3.11.2
+pytest==9.2.0
+fastapi==0.167.0
+uvicorn==0.56.0
+httpx==0.29.0
+threadpoolctl==3.8.0
+pdfplumber==0.11.11
+fpdf2==2.9.0
+joblib==1.6.0
+# pandas needs this to read .xlsx statements (tests/test_cp_synth_parser.py)
+openpyxl==3.1.5
